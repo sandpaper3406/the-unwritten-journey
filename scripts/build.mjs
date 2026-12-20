@@ -1,0 +1,81 @@
+import { readFile, writeFile, cp, mkdir, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chapters, screens, reconstruction } from '../host/experience.mjs';
+import { digest, seal, scanKey, normalize, fresh } from '../web/locks.js';
+
+export const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const directory = join(root, 'dist');
+const privateSeed = '7a1077b2d19f42ef9453fb5b1dd8f086';
+const stamp = value => digest(privateSeed + '/' + value);
+async function writePacket(name, value) {
+  await writeFile(join(directory, 'leaves', name + '.json'), JSON.stringify(value));
+}
+export async function build({ rehearsal = false } = {}) {
+  await rm(directory, { force: true, recursive: true });
+  await cp(join(root, 'web'), directory, { recursive: true });
+  await mkdir(join(directory, 'leaves'));
+  const credits = JSON.parse(await readFile(join(root, 'host/photos.json')));
+  const finished = [];
+  for (const [index, screen] of screens.entries()) {
+    const photos = [];
+    for (const name of screen.photos || []) {
+      const filename = (await stamp('photo/' + name)).slice(0, 32) + '.webp';
+      await cp(join(root, 'host/photos', name + '.webp'), join(directory, 'leaves', filename));
+      photos.push({ ...credits[name], src: './leaves/' + filename });
+    }
+    finished.push({ ...screen, photos, next: index + 1 < screens.length ? await stamp('screen/' + (index + 1)) : null });
+  }
+  for (let i = 1; i < finished.length; i++) await writePacket(await stamp('screen/' + i), finished[i]);
+  const snapshots = {};
+  const state = fresh();
+  function keep(name) { if (rehearsal) snapshots[name] = structuredClone(state); }
+  keep('Closed journal');
+  const physical = chapters.filter(ch => ch.tag);
+  const book = {};
+  let assembled;
+  for (const ch of [...chapters].reverse()) {
+    let reward;
+    if (!ch.tag) reward = { reveal: finished[0] };
+    else if (ch.clue) reward = { clue: ch.clue, pass: await stamp('after/' + ch.id) };
+    else {
+      // Alias tables yield one canonical object per correctly matched row.
+      const matches = await Promise.all(physical.map(async row => {
+        const entries = await Promise.all(row.aliases.map(async alias => [await digest(normalize(alias)), row.id]));
+        return Object.fromEntries(entries);
+      }));
+      const phrase = physical.map(row => row.id + '/' + normalize(row.password)).join('|');
+      assembled = { ...reconstruction, matches, lock: await seal(book[ch.next].chapter, phrase) };
+      reward = { assembly: assembled };
+    }
+    const { answer, alternatives = [], ...trivia } = ch.trivia;
+    const masks = [...normalize(ch.password)].map(c => /[AEIOU]/.test(c) ? c : '');
+    const hints = await Promise.all([...new Set([answer, ...alternatives].map(normalize))].map(key => seal(masks, key)));
+    const chapter = { id: ch.id, title: ch.title, riddle: ch.riddle, layout: ch.password.replace(/[A-Z]/g, '_'), trivia, hints,
+      lock: await seal(reward, normalize(ch.password)) };
+    book[ch.id] = { chapter, masks, reward };
+  }
+  for (const [i, item] of chapters.entries()) {
+    const { chapter, masks, reward } = book[item.id];
+    if (item.tag) {
+      const previous = i ? await stamp('after/' + chapters[i - 1].id) : '';
+      const key = scanKey(item.tag, previous);
+      await writePacket(await digest(key), await seal(chapter, key));
+    }
+    const record = { chapter, tag: item.tag || null };
+    state.history.push(record);
+    state.page = 'puzzle';
+    keep(item.title);
+    record.vowels = masks;
+    keep(item.title + ' · earned vowels');
+    record.reward = reward;
+    if (reward.clue) { state.page = 'clue'; keep(item.title + ' · physical clue'); }
+    if (reward.assembly) { state.page = 'assembly'; keep('Reconstruction'); }
+  }
+  for (const [i, screen] of finished.entries()) {
+    state.page = 'reveal'; state.position = i; state.reveals.push(screen); state.complete = !screen.next;
+    keep('Reveal · ' + screen.title);
+  }
+  return snapshots;
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) await build();

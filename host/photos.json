@@ -1,0 +1,65 @@
+{
+  "thames": {
+    "caption": "Evening on the River Thames, London",
+    "source": "https://commons.wikimedia.org/wiki/File:Houses_of_parliament_dusk.jpg",
+    "author": "Seabhcan at English Wikipedia",
+    "license": "Public domain",
+    "licenseURL": ""
+  },
+  "theatre": {
+    "caption": "The Novello Theatre in London’s West End",
+    "source": "https://commons.wikimedia.org/wiki/File:Novello_Thetare_at_night_in_2025.jpg",
+    "author": "Mornholt",
+    "license": "CC BY-SA 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "dining": {
+    "caption": "The O2, home to Mamma Mia! The Party",
+    "source": "https://commons.wikimedia.org/wiki/File:O2_Arena,_Greenwich,_from_the_river_-_geograph.org.uk_-_5601453.jpg",
+    "author": "Mike Pennington",
+    "license": "CC BY-SA 2.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "harbour": {
+    "caption": "Skopelos town around the Aegean harbour",
+    "source": "https://commons.wikimedia.org/wiki/File:Panoramic_view_of_Skopelos_city.jpg",
+    "author": "Chris Taklis",
+    "license": "CC BY-SA 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "chapel": {
+    "caption": "The chapel of Agios Ioannis Kastri",
+    "source": "https://commons.wikimedia.org/wiki/File:1008_Chapel_of_Agios_Ioannis_in_Skopelos_Photo_by_Giles_Laurent.jpg",
+    "author": "Giles Laurent",
+    "license": "CC BY-SA 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "beach": {
+    "caption": "Kastani Beach on Skopelos",
+    "source": "https://commons.wikimedia.org/wiki/File:Beach_Kastani,_skopelos.jpg",
+    "author": "Athinavaitsi",
+    "license": "CC BY-SA 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "skiathos": {
+    "caption": "First light on the waterfront in Skiathos",
+    "source": "https://commons.wikimedia.org/wiki/File:Greece-Skiathos-Mpourtzi_at_dawn.jpg",
+    "author": "Eleni Sagia",
+    "license": "CC BY-SA 3.0",
+    "licenseURL": "http://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "village": {
+    "caption": "A village lane on Skopelos",
+    "source": "https://commons.wikimedia.org/wiki/File:Skopelos07lane.jpg",
+    "author": "Jon Corelis",
+    "license": "CC BY-SA 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "villa": {
+    "caption": "A Greek island villa on Zakynthos, inspiration for our stay",
+    "source": "https://commons.wikimedia.org/wiki/File:Luxury_Villa_Zakynthos.jpg",
+    "author": "Люся Новокрещина",
+    "license": "CC BY-SA 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0"
+  }
+}

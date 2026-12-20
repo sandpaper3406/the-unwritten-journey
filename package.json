@@ -1,0 +1,10 @@
+{
+  "name": "the-unwritten-journey",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "rehearse": "node scripts/rehearse.mjs"
+  },
+  "engines": { "node": ">=22" }
+}

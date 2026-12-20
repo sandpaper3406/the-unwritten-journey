@@ -1,0 +1,257 @@
+import { normalize, digest, unseal, scanKey, storageKey, fresh } from './locks.js';
+import { letterEntry } from './letters.js';
+
+const main = document.getElementById('journal');
+const read = () => JSON.parse(localStorage.getItem(storageKey) || 'null') || fresh();
+let state;
+let notice = '';
+const current = () => state.history.at(-1);
+function save() { localStorage.setItem(storageKey, JSON.stringify(state)); }
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function button(label, action, style = 'primary') {
+  const node = el('button', style, label); node.type = 'button';
+  node.addEventListener('click', () => perform(node, action));
+  return node;
+}
+async function perform(control, action) {
+  if (control.disabled) return;
+  control.disabled = true;
+  try { await action(); }
+  catch (error) { retry(error); }
+  finally { control.disabled = false; }
+}
+function retry(error) {
+  const text = error?.name === 'QuotaExceededError' || error?.name === 'SecurityError'
+    ? 'This journal needs browser storage to save your place. Allow website data, then reopen this page.'
+    : 'This page could not be opened. Check your connection and try again.';
+  const box = frame('The journal', 'A folded page');
+  box.append(el('p', 'intro', text), button('Try again', () => location.reload()));
+}
+function redraw(focus = true) {
+  const pages = { cover, puzzle, clue, assembly, reveal };
+  pages[state.page]();
+  if (focus) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+}
+function frame(kicker, title, style = '') {
+  main.replaceChildren();
+  const card = el('article', 'folio ' + style);
+  const ribbon = el('span', 'ribbon'); ribbon.ariaHidden = 'true';
+  card.append(ribbon);
+  const content = el('div', 'inner');
+  const heading = el('h1', '', title);
+  content.append(el('p', 'kicker', kicker), heading);
+  card.append(content); main.append(card);
+  return content;
+}
+function ornament() {
+  const mark = el('div', 'ornament', '✦'); mark.ariaHidden = 'true'; return mark;
+}
+function cover() {
+  const box = frame('A Christmas mystery', '', 'cover');
+  const heading = box.querySelector('h1');
+  heading.append('The Unwritten', el('em', '', 'Journey'));
+  const art = el('img', 'frontispiece'); art.src = './frontispiece.jpg'; art.alt = '';
+  box.append(art, el('p', 'dedication', 'For Rachel & Anna'), ornament(), button('Begin the mystery', startingPage));
+}
+function startingPage() {
+  const box = frame('Inside the cover', 'The first page');
+  box.append(ornament(), el('p', 'verse', 'Open your leather journal and read the words written inside its front cover. Follow them together.'), button('Close the journal', cover, 'secondary'));
+}
+function blocked() {
+  const box = frame('A folded page', 'Keep your place');
+  box.append(ornament(), el('p', 'verse', 'This discovery belongs to a later part of your journey. Revisit what you have already uncovered.'), button('Return to the journal', () => redraw()));
+}
+function formWith(label, handler) {
+  const form = el('form');
+  const submit = el('button', 'primary', label);
+  submit.type = 'submit';
+  const feedback = el('p', 'feedback'); feedback.setAttribute('role', 'status');
+  form.addEventListener('submit', e => {
+    e.preventDefault(); perform(submit, () => handler(feedback));
+  });
+  return { form, submit, feedback };
+}
+function puzzle() {
+  const record = current();
+  const ch = record.chapter;
+  const box = frame('Password riddle', ch.title);
+  if (notice) { box.append(el('p', 'success', notice)); notice = ''; }
+  box.append(ornament(), el('p', 'verse', ch.riddle));
+  const entry = letterEntry(ch.layout, { label: 'Password', vowels: record.vowels });
+  const { form, submit, feedback } = formWith('Unlock', async message => {
+    const reward = await unseal(ch.lock, normalize(entry.value()));
+    if (!reward) { message.textContent = 'Not quite. Every word may hold a clue.'; return; }
+    record.reward = reward;
+    if (reward.clue) state.page = 'clue';
+    if (reward.assembly) { state.page = 'assembly'; notice = 'A new clue has been unlocked.'; }
+    if (reward.reveal) {
+      state.page = 'reveal'; state.position = 0; state.reveals = [reward.reveal]; notice = 'A new clue has been unlocked.';
+    }
+    save(); redraw();
+  });
+  const answer = el('section', 'answer');
+  answer.append(el('h2', 'field-label', 'The password'));
+  form.append(entry.group, submit, feedback); answer.append(form); box.append(answer);
+  if (record.vowels) {
+    const note = el('p', 'earned', 'Memory unlocked. Your vowels are revealed.'); note.setAttribute('role', 'status'); box.append(note);
+  } else {
+    const hint = button('Earn Your Vowels', () => {
+      panel.hidden = !panel.hidden; hint.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) panel.querySelector('h2').focus();
+    }, 'secondary');
+    hint.setAttribute('aria-expanded', 'false'); hint.setAttribute('aria-controls', 'memory');
+    const panel = trivia(record, entry); panel.id = 'memory'; panel.hidden = true;
+    box.append(hint, panel);
+  }
+}
+function trivia(record, passwordEntry) {
+  const t = record.chapter.trivia;
+  const panel = el('section', 'trivia');
+  const heading = el('h2', '', 'A family memory'); heading.tabIndex = -1;
+  panel.append(heading, el('p', 'question', t.question));
+  let value;
+  const { form, submit, feedback } = formWith('Check memory', async message => {
+    let result;
+    for (const hint of record.chapter.hints) {
+      result = await unseal(hint, normalize(value()));
+      if (result) break;
+    }
+    if (!result) { message.textContent = 'Think back. That memory might need another look.'; return; }
+    const draft = passwordEntry.boxes.map(b => b.value);
+    record.vowels = result; save(); puzzle();
+    const boxes = main.querySelectorAll('.answer input');
+    boxes.forEach((box, i) => { if (!box.readOnly) box.value = draft[i]; });
+    [...boxes].find(box => !box.readOnly)?.focus();
+  });
+  if (t.options) {
+    const fieldset = el('fieldset', 'options');
+    fieldset.append(el('legend', 'sr', t.question));
+    for (const option of t.options) {
+      const label = el('label'); const input = el('input');
+      input.type = 'radio'; input.name = 'memory'; input.value = option; input.required = true;
+      label.append(input, document.createTextNode(option)); fieldset.append(label);
+    }
+    form.append(fieldset);
+    value = () => form.elements.memory.value;
+  } else {
+    const entry = letterEntry(t.layout, { label: 'Memory', suffix: t.suffix });
+    form.append(entry.group); value = entry.value;
+  }
+  form.append(submit, feedback); panel.append(form); return panel;
+}
+function clue() {
+  const box = frame('A new clue has been unlocked.', 'A clue to carry', 'paper');
+  box.append(ornament(), el('p', 'verse', current().reward.clue), el('p', 'instruction', 'Find the object and scan its hidden tag to turn the page.'));
+}
+function assembly() {
+  const config = current().reward.assembly;
+  const box = frame('From your journal', config.title);
+  if (notice) { box.append(el('p', 'success', notice)); notice = ''; }
+  config.paragraphs.forEach(p => box.append(el('p', 'copy', p)));
+  const rows = [];
+  const { form, submit, feedback } = formWith(config.button, async message => {
+    const keys = [];
+    for (const [i, fields] of rows.entries()) {
+      const object = config.matches[i][await digest(normalize(fields[0].value))];
+      keys.push((object || '') + '/' + normalize(fields[1].value));
+    }
+    const chapter = await unseal(config.lock, keys.join('|'));
+    if (!chapter) { message.textContent = config.wrong; return; }
+    state.history.push({ chapter, tag: null }); state.page = 'puzzle';
+    notice = config.success; save(); redraw();
+  });
+  config.matches.forEach((_, i) => {
+    const row = el('fieldset', 'pair'); row.append(el('legend', '', 'Entry ' + (i + 1)));
+    const fields = ['Physical object', 'Password discovered'].map(text => {
+      const label = el('label', '', text); const input = el('input');
+      input.autocomplete = 'off'; input.spellcheck = false; label.append(input); row.append(label); return input;
+    });
+    rows.push(fields); form.append(row);
+  });
+  form.append(submit, feedback); box.append(form);
+}
+function photograph(photo) {
+  const figure = el('figure');
+  const image = el('img'); image.src = photo.src; image.alt = photo.caption; image.loading = 'lazy'; image.decoding = 'async';
+  figure.append(image, el('figcaption', '', photo.caption)); return figure;
+}
+function photoCredits(photos) {
+  const credits = el('details', 'credits'); credits.append(el('summary', '', 'Photography credits'));
+  photos.forEach(photo => {
+    const p = el('p');
+    const source = el('a', '', photo.caption); source.href = photo.source;
+    p.append(source, ' · ' + photo.author + ' · ');
+    if (photo.licenseURL) { const license = el('a', '', photo.license); license.href = photo.licenseURL; p.append(license); }
+    else p.append(photo.license);
+    credits.append(p);
+  });
+  credits.append(el('p', '', 'Photographs resized and converted to WebP.')); return credits;
+}
+function reveal() {
+  const screen = state.reveals[state.position];
+  document.body.dataset.theme = state.complete || state.position > 1 ? 'coast' : state.position === 1 ? 'morning' : 'dawn';
+  const box = frame(screen.kind === 'letter' ? screen.period : screen.kind === 'place' ? 'Our summer together' : 'The connection', screen.title, 'unfold ' + screen.kind);
+  if (notice) { box.prepend(el('p', 'success', notice)); notice = ''; }
+  if (screen.subtitle) box.append(el('p', 'subtitle', screen.subtitle));
+  if (screen.kind === 'pairs') {
+    const list = el('dl', 'meanings');
+    screen.pairs.forEach(([term, meaning]) => list.append(el('dt', '', term), el('dd', '', meaning)));
+    box.append(list);
+  }
+  if (screen.kind === 'place') {
+    box.append(photograph(screen.photos[0]), el('p', 'intro', screen.intro), el('h2', '', 'What we’re planning'));
+    const list = el('ul', 'plans'); screen.plans.forEach(plan => list.append(el('li', '', plan))); box.append(list);
+    const gallery = el('div', 'gallery'); screen.photos.slice(1).forEach(photo => gallery.append(photograph(photo)));
+    box.append(gallery, photoCredits(screen.photos));
+  }
+  if (screen.kind === 'letter') {
+    box.append(ornament(), el('h2', '', screen.trip), el('p', 'destinations', screen.destinations),
+      el('p', 'occasion', screen.occasion));
+    const letter = el('div', 'personal'); screen.letter.forEach(p => letter.append(el('p', '', p)));
+    letter.append(el('p', 'signoff', screen.signoff), el('p', 'signature', screen.signature)); box.append(letter);
+  }
+  if (state.complete) {
+    const nav = el('nav', 'archive'); nav.setAttribute('aria-label', 'Revisit your keepsake');
+    state.reveals.forEach((seen, i) => {
+      if ((seen.short || seen.kind === 'letter') && i !== state.position) nav.append(button(seen.short || 'Christmas announcement', () => {
+        state.position = i; save(); redraw();
+      }, 'secondary'));
+    });
+    box.append(nav);
+  } else if (screen.next) box.append(button('Continue', async () => {
+    const next = await packet(screen.next); state.reveals.push(next); state.position++;
+    state.complete = !next.next; save(); redraw();
+  }));
+}
+async function packet(name) {
+  const response = await fetch('./leaves/' + name + '.json');
+  if (!response.ok) { const error = new Error('Page unavailable'); error.status = response.status; throw error; }
+  return response.json();
+}
+async function openTag() {
+  state = read(); notice = ''; document.body.removeAttribute('data-theme');
+  const tag = location.hash.slice(1);
+  if (tag && !state.complete && !state.history.some(record => record.tag === tag)) {
+    const last = current();
+    if (!/^[a-f0-9]{32}$/.test(tag) || (last && !last.reward?.pass)) { blocked(); return; }
+    const key = scanKey(tag, last?.reward?.pass);
+    let chapter;
+    try { chapter = await unseal(await packet(await digest(key)), key); }
+    catch (error) { if (error.status === 404) { blocked(); return; } throw error; }
+    if (!chapter) { blocked(); return; }
+    state.history.push({ chapter, tag }); state.page = 'puzzle'; save();
+  }
+  // Remove scanned secrets from the visible address and leave a stable resume URL.
+  if (tag) history.replaceState(null, '', location.pathname + location.search);
+  redraw(false);
+}
+function start() { openTag().catch(retry); }
+window.addEventListener('hashchange', start);
+window.addEventListener('pageshow', e => { if (e.persisted) start(); });
+window.addEventListener('storage', e => { if (e.key === storageKey || e.key === null) start(); });
+start();
