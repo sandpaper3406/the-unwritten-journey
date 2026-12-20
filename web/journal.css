@@ -33,7 +33,7 @@ h2 { font-size: 29px; line-height: 1.2; letter-spacing: -.035em; }
 .cover h1 { font-size: clamp(46px,7.5vw,74px); }
 .cover h1 em { display: block; color: var(--gold); font-weight: 400; }
 .cover .inner { padding-top: clamp(27px,4vw,45px); padding-bottom: 29px; }
-.frontispiece { display: block; margin: 10px auto 8px; width: min(100%, 340px); height: auto; mix-blend-mode: screen; }
+.frontispiece { display: block; margin: 10px auto 8px; width: min(100%, 340px); height: auto; mix-blend-mode: screen; mask-image: radial-gradient(ellipse at center, #000 50%, transparent 76%); }
 .dedication,.subtitle { font-size: clamp(21px,4vw,30px); font-style: italic; }
 .ornament { display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--gold); margin: 23px auto; font: 16px/1 var(--serif); }
 .ornament::before,.ornament::after { content: ''; width: 44px; height: 1px; background: linear-gradient(90deg,transparent,var(--gold)); }
@@ -115,3 +115,10 @@ figcaption { padding-top: 8px; color: var(--muted); text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; scroll-behavior:auto !important; } }
 @media print { .mast,.colophon,.archive,.ribbon { display:none; } main { width:100%; margin:0; } .folio { box-shadow:none; } }
+
+.postcard { margin-top: 22px; padding-bottom: 18px; border: 1px solid #bcc5bc; background: #fffdf6; }
+.postcard-view { width: 100%; aspect-ratio: 2.6; object-fit: cover; display: block; margin-bottom: 17px; }
+.postcard .dedication { font-size: 19px; color: var(--gold); }
+.postcard h2 { margin: 4px auto; }
+.postcard .occasion { margin: 10px 8px 0; }
+.letter .credits { clear: both; }

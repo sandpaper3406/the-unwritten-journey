@@ -63,6 +63,7 @@ function startingPage() {
   box.append(ornament(), el('p', 'verse', 'Open your leather journal and read the words written inside its front cover. Follow them together.'), button('Close the journal', cover, 'secondary'));
 }
 function blocked() {
+  history.replaceState(null, '', location.pathname + location.search);
   const box = frame('A folded page', 'Keep your place');
   box.append(ornament(), el('p', 'verse', 'This discovery belongs to a later part of your journey. Revisit what you have already uncovered.'), button('Return to the journal', () => redraw()));
 }
@@ -210,10 +211,18 @@ function reveal() {
     box.append(gallery, photoCredits(screen.photos));
   }
   if (screen.kind === 'letter') {
-    box.append(ornament(), el('h2', '', screen.trip), el('p', 'destinations', screen.destinations),
-      el('p', 'occasion', screen.occasion));
+    // Keep the dedication and trip details together in a portrait keepsake.
+    const postcard = el('section', 'postcard');
+    const view = screen.photos?.[0] || state.reveals.findLast(s => s.kind === 'place')?.photos?.[0];
+    if (view) {
+      const image = el('img', 'postcard-view'); image.src = view.src; image.alt = view.caption; postcard.append(image);
+    }
+    postcard.append(el('p', 'dedication', 'For ' + screen.recipients), el('h2', '', screen.trip),
+      el('p', 'destinations', screen.destinations), el('p', 'occasion', screen.occasion));
+    box.append(postcard);
     const letter = el('div', 'personal'); screen.letter.forEach(p => letter.append(el('p', '', p)));
     letter.append(el('p', 'signoff', screen.signoff), el('p', 'signature', screen.signature)); box.append(letter);
+    if (view) box.append(photoCredits([view]));
   }
   if (state.complete) {
     const nav = el('nav', 'archive'); nav.setAttribute('aria-label', 'Revisit your keepsake');
