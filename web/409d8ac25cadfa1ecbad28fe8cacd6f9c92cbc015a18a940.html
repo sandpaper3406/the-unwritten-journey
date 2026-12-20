@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>The Unwritten Journey</title>
+  <link rel="stylesheet" href="./journal.css">
+</head>
+<body>
+  <main>
+    <article class="folio">
+      <div class="inner">
+        <h1>Reset this journal?</h1>
+        <p class="intro">This clears the mystery progress saved in this browser.</p>
+        <button class="primary" id="reset" disabled>Reset my progress</button>
+        <p id="status" role="status"></p>
+        <p class="intro"><a href="./">Return to the journal</a></p>
+        <noscript>Enable JavaScript to reset your progress.</noscript>
+      </div>
+    </article>
+  </main>
+  <script type="module">
+    import { storageKey } from './locks.js';
+    const reset = document.querySelector('#reset');
+    const status = document.querySelector('#status');
+    try {
+      if (localStorage.getItem(storageKey) === null) {
+        status.textContent = 'The journal is already at the beginning in this browser.';
+      } else {
+        reset.disabled = false;
+      }
+    } catch {
+      status.textContent = 'Allow website data in this browser, then reload this page.';
+    }
+    reset.addEventListener('click', () => {
+      try {
+        localStorage.removeItem(storageKey);
+        reset.disabled = true;
+        status.textContent = 'Progress cleared. The journal is ready for the first scan.';
+      } catch {
+        status.textContent = 'The reset could not be saved. Allow website data and try again.';
+      }
+    });
+  </script>
+</body>
+</html>

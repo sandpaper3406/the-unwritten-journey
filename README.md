@@ -10,7 +10,7 @@ Write each URL from [the private NFC manifest](host/NFC.md) as an NFC **URL/URI 
 
 With Node.js 22 or later installed, run `npm run rehearse`. Open the private loopback URL printed in your terminal. Select any chapter, vowel state, physical clue, reconstruction, reveal page or completed journal. Submit answers through the same interface the recipients will use. Return to the private URL to switch scenes or clear rehearsal progress. To rehearse the scans, use the local server address followed by the fragment from each tag. Stop the server with Control-C.
 
-The developer controls exist only on the local rehearsal server. The live journal has no reset control. For a fresh live rehearsal use a separate browser profile.
+The developer controls exist only on the local rehearsal server. After a live rehearsal, use the private reset link in the NFC manifest to clear the journal in the browser you tested.
 
 ## Edit and publish
 

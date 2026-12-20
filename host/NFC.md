@@ -10,3 +10,7 @@ Write the entire HTTPS address, including the fragment after the number sign, as
 | 4 | Greek olive oil hand lotion | https://sandpaper3406.github.io/the-unwritten-journey/#310b37e95cd8472c97da6f154b8154c2 |
 
 Place the journal tag inside the back cover. Put a tag on only one honey jar. The final puzzle opens after reconstruction.
+
+## After a live rehearsal
+
+Open the [private reset link](https://sandpaper3406.github.io/the-unwritten-journey/409d8ac25cadfa1ecbad28fe8cacd6f9c92cbc015a18a940.html) in the same browser that opened the tags and tap **Reset my progress**.
