@@ -74,7 +74,7 @@ export async function build({ rehearsal = false } = {}) {
   }
   for (const [i, screen] of finished.entries()) {
     state.page = 'reveal'; state.position = i; state.reveals.push(screen); state.complete = !screen.next;
-    keep('Reveal · ' + screen.title);
+    keep(screen.kind === 'letter' ? 'Completed Christmas announcement' : 'Reveal · ' + screen.title);
   }
   return snapshots;
 }
