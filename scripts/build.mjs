@@ -1,4 +1,4 @@
-import { readFile, writeFile, cp, mkdir, rm } from 'node:fs/promises';
+import { readFile, writeFile, cp, mkdir, readdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chapters, screens, reconstruction } from '../host/experience.mjs';
@@ -11,9 +11,25 @@ const stamp = value => digest(privateSeed + '/' + value);
 async function writePacket(name, value) {
   await writeFile(join(directory, 'leaves', name + '.json'), JSON.stringify(value));
 }
+// Pages caches each URL independently. Give the entry points and their module
+// imports a shared revision so a returning browser loads a consistent UI.
+async function versionClientAssets() {
+  const assets = ['journal.css', 'journal.js', 'letters.js', 'locks.js'];
+  const sources = await Promise.all(assets.map(name => readFile(join(directory, name), 'utf8')));
+  const revision = (await digest(sources.join('\0'))).slice(0, 16);
+  const pages = (await readdir(directory)).filter(name => name.endsWith('.html'));
+  for (const name of [...pages, ...assets.filter(name => name.endsWith('.js'))]) {
+    const path = join(directory, name);
+    const source = await readFile(path, 'utf8');
+    const versioned = source.replace(/(["'])(\.\/[\w.-]+\.(?:js|css))\1/g,
+      (_, quote, file) => quote + file + '?v=' + revision + quote);
+    if (versioned !== source) await writeFile(path, versioned);
+  }
+}
 export async function build({ rehearsal = false } = {}) {
   await rm(directory, { force: true, recursive: true });
   await cp(join(root, 'web'), directory, { recursive: true });
+  await versionClientAssets();
   await mkdir(join(directory, 'leaves'));
   const credits = JSON.parse(await readFile(join(root, 'host/photos.json')));
   const finished = [];

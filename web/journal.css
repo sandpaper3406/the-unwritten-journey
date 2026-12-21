@@ -39,9 +39,11 @@ h2 { font-size: 29px; line-height: 1.2; letter-spacing: -.035em; }
 .ornament::before,.ornament::after { content: ''; width: 44px; height: 1px; background: linear-gradient(90deg,transparent,var(--gold)); }
 .ornament::after { transform: rotate(180deg); }
 .cover .ornament { margin: 14px 0 20px; }
-button { cursor: pointer; appearance: none; font: 600 14px/1.3 var(--sans); letter-spacing: .02em; min-height: 46px; border-radius: 4px; }
-.primary { background: linear-gradient(120deg,#edce93,#ccab73); color: #24201b; padding: 13px 29px; border: 1px solid #e9c98d; box-shadow: inset 0 0 0 2px #5c45201a; }
-.primary:hover { filter: brightness(1.08); }
+button { cursor: pointer; -webkit-appearance: none; appearance: none; font: 600 14px/1.3 var(--sans); letter-spacing: .02em; min-height: 46px; border-radius: 4px; }
+.primary { background-color: #dfbd81; color: #24201b; -webkit-text-fill-color: currentColor; padding: 13px 29px; border: 1px solid #e9c98d; box-shadow: inset 0 0 0 2px #5c45201a; }
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover { background-color: #ebcb91; }
+}
 .secondary { color: var(--gold); background: transparent; border: 1px solid var(--rule); padding: 11px 20px; }
 .secondary:hover { background: #aa956217; }
 button:disabled { opacity: .6; }
@@ -81,9 +83,9 @@ body[data-theme=dawn] { --surface:#263440; --bg:#192739; }
 body[data-theme=morning] { --surface:#364656; --bg:#293c4c; }
 body[data-theme=coast] { color-scheme: light; --bg:#e8eff0; --surface:#fffbf2; --ink:#183e53; --gold:#925064; --muted:#54676b; --rule:#a7b9b6; --field:#fff; background: linear-gradient(145deg,#dceced,#f8f4e9 65%,#f5e8df); }
 [data-theme=coast] .folio { background: var(--surface); border-color:#abc0c2; box-shadow: 0 15px 40px #2441531c; }
-[data-theme=coast] .primary { background:#225670; border-color:#225670; color:white; }
+[data-theme=coast] .primary { border-color: #9c804d; }
 [data-theme=coast] .ribbon { background:#a45772; }
-.unfold { animation: unfold .55s ease both; }
+.unfold h1 { animation: unfold .55s ease; }
 .meanings { display: grid; gap: 3px; margin: 25px 0; }
 .meanings dt { font-size: 23px; color: var(--gold); }
 .meanings dd { margin: 0 0 18px; }
