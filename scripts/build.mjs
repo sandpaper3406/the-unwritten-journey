@@ -14,7 +14,7 @@ async function writePacket(name, value) {
 // Pages caches each URL independently. Give the entry points and their module
 // imports a shared revision so a returning browser loads a consistent UI.
 async function versionClientAssets() {
-  const assets = ['journal.css', 'journal.js', 'letters.js', 'locks.js'];
+  const assets = ['journal.css', 'journal.js', 'letters.js', 'locks.js', 'game-sound.js'];
   const sources = await Promise.all(assets.map(name => readFile(join(directory, name), 'utf8')));
   const revision = (await digest(sources.join('\0'))).slice(0, 16);
   const pages = (await readdir(directory)).filter(name => name.endsWith('.html'));

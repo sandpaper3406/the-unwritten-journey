@@ -128,3 +128,8 @@ figcaption { padding-top: 8px; color: var(--muted); text-align: left; }
 .postcard h2 { margin: 4px auto; }
 .postcard .occasion { margin: 10px 8px 0; }
 .letter .credits { clear: both; }
+
+.sound-panel { width: min(calc(100% - 32px), 716px); margin: 15px auto 0; text-align: center; color: var(--muted); }
+.sound-help { margin: 0 auto 8px; max-width: 45ch; font: 14px/1.5 var(--sans); }
+.sound-panel:not([hidden]) + main { margin-top: 18px; }
+@media print { .sound-panel { display: none; } }

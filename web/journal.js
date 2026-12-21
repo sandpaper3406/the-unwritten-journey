@@ -1,4 +1,5 @@
 import { normalize, digest, unseal, scanKey, storageKey, fresh } from './locks.js';
+import { startSound, stopSound, soundRunning, chime } from './game-sound.js';
 import { letterEntry } from './letters.js';
 
 const main = document.getElementById('journal');
@@ -37,7 +38,63 @@ function redraw(focus = true, startMusic = false) {
   pages[state.page](startMusic);
   if (focus) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
 }
-function frame(kicker, title, style = '') {
+const soundPanel = el('aside', 'sound-panel');
+soundPanel.hidden = true;
+soundPanel.setAttribute('aria-label', 'Game sound');
+const soundHelp = el('p', 'sound-help');
+const soundStatus = el('p', 'feedback');
+soundStatus.setAttribute('role', 'status');
+const soundToggle = button('Turn on game sound', async () => {
+  if (soundRunning()) {
+    state.gameSound = false;
+    stopSound();
+    save();
+  } else {
+    try {
+      await startSound();
+      if (soundPanel.hidden || document.hidden) { stopSound(); return; }
+      state.gameSound = true;
+      save();
+      chime('check');
+    } catch {
+      stopSound();
+      soundStatus.textContent = 'Sound is unavailable. You can keep playing or try again.';
+    }
+  }
+  updateSoundPanel(!soundPanel.hidden);
+}, 'secondary');
+soundPanel.append(soundHelp, soundToggle, soundStatus);
+main.before(soundPanel);
+
+function updateSoundPanel(visible) {
+  soundPanel.hidden = !visible;
+  if (!visible || !state?.gameSound) stopSound();
+  if (!visible) return;
+  const first = state.page === 'puzzle' && state.history.length === 1;
+  soundHelp.textContent = first ? 'Turn on game sound and use your phone’s volume buttons to set a comfortable level.' : '';
+  soundHelp.hidden = !first;
+  soundToggle.textContent = soundRunning() ? 'Mute game sound' : state.gameSound ? 'Resume game sound' : 'Turn on game sound';
+  if (soundRunning()) soundStatus.textContent = '';
+}
+
+// A fresh NFC tab may need another gesture. Honor the saved preference on the
+// first interaction with the puzzle while keeping the explicit toggle available.
+function resumeOnInteraction(event) {
+  if (!event.isTrusted || soundPanel.hidden || document.hidden || !state?.gameSound ||
+      soundRunning() || soundPanel.contains(event.target)) return;
+  startSound().then(() => updateSoundPanel(!soundPanel.hidden)).catch(stopSound);
+}
+document.addEventListener('click', resumeOnInteraction);
+document.addEventListener('keydown', resumeOnInteraction);
+function silencePage() {
+  stopSound();
+  main.querySelector('audio')?.pause();
+  if (!soundPanel.hidden) updateSoundPanel(true);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) silencePage(); });
+
+function frame(kicker, title, style = '', game = false) {
+  updateSoundPanel(game);
   main.querySelector('audio')?.pause();
   main.replaceChildren();
   const card = el('article', 'folio ' + style);
@@ -81,7 +138,7 @@ function formWith(label, handler) {
 function puzzle() {
   const record = current();
   const ch = record.chapter;
-  const box = frame('Password riddle', ch.title);
+  const box = frame('Password riddle', ch.title, '', true);
   if (state.history.length === 1) {
     box.append(el('p', 'intro', 'Solve each riddle on this phone. When a clue leads you to a new gift, hold the phone near that gift to turn the page.'));
   }
@@ -91,6 +148,7 @@ function puzzle() {
   const { form, submit, feedback } = formWith('Unlock', async message => {
     const reward = await unseal(ch.lock, normalize(entry.value()));
     if (!reward) { message.textContent = 'Not quite. Every word may hold a clue.'; return; }
+    if (!reward.reveal) chime('solved');
     record.reward = reward;
     if (reward.clue) state.page = 'clue';
     if (reward.assembly) { state.page = 'assembly'; notice = 'A new clue has been unlocked.'; }
@@ -128,6 +186,7 @@ function trivia(record, passwordEntry) {
     }
     if (!result) { message.textContent = 'Think back. That memory might need another look.'; return; }
     const draft = passwordEntry.boxes.map(b => b.value);
+    chime('memory');
     record.vowels = result; save(); puzzle();
     const boxes = main.querySelectorAll('.answer input');
     boxes.forEach((box, i) => { if (!box.readOnly) box.value = draft[i]; });
@@ -150,13 +209,13 @@ function trivia(record, passwordEntry) {
   form.append(submit, feedback); panel.append(form); return panel;
 }
 function clue() {
-  const box = frame('A new clue has been unlocked.', 'A clue to carry', 'paper');
+  const box = frame('A new clue has been unlocked.', 'A clue to carry', 'paper', true);
   box.append(ornament(), el('p', 'verse', current().reward.clue), el('p', 'instruction', 'Find the object and scan its hidden tag to turn the page.'));
 }
 function assembly() {
   const record = current();
   const config = record.reward.assembly;
-  const box = frame('From your journal', config.title);
+  const box = frame('From your journal', config.title, '', true);
   if (!config.menu) {
     // Recover the new interface for a fourth chapter saved before the update.
     const parts = ['matching', ...state.history.map(entry => entry.tag), JSON.stringify(config.matches)];
@@ -174,6 +233,7 @@ function assembly() {
     const phrase = gifts.map(gift => gift.id + '/' + normalize(picks[gift.id] || '')).join('|');
     const chapter = await unseal(config.lock, phrase);
     if (!chapter) { message.textContent = config.wrong; return; }
+    chime('matched');
     state.history.push({ chapter, tag: null }); state.page = 'puzzle';
     notice = config.success; save(); redraw();
   });
@@ -347,7 +407,7 @@ async function openTag() {
 }
 function start() { openTag().catch(retry); }
 window.addEventListener('hashchange', start);
-window.addEventListener('pagehide', () => main.querySelector('audio')?.pause());
+window.addEventListener('pagehide', silencePage);
 window.addEventListener('pageshow', e => { if (e.persisted) start(); });
 window.addEventListener('storage', e => { if (e.key === storageKey || e.key === null) start(); });
 start();
