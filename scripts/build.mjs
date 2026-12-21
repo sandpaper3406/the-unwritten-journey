@@ -39,13 +39,21 @@ export async function build({ rehearsal = false } = {}) {
     if (!ch.tag) reward = { reveal: finished[0] };
     else if (ch.clue) reward = { clue: ch.clue, pass: await stamp('after/' + ch.id) };
     else {
-      // Alias tables yield one canonical object per correctly matched row.
+      // Older saved journals and cached clients use these alias tables.
       const matches = await Promise.all(physical.map(async row => {
         const entries = await Promise.all(row.aliases.map(async alias => [await digest(normalize(alias)), row.id]));
         return Object.fromEntries(entries);
       }));
       const phrase = physical.map(row => row.id + '/' + normalize(row.password)).join('|');
-      assembled = { ...reconstruction, matches, lock: await seal(book[ch.next].chapter, phrase) };
+      const menu = {
+        instructions: reconstruction.paragraphs[0],
+        gifts: physical.map(row => ({ id: row.id, label: row.matchLabel || row.object })),
+        passwords: physical.map(row => row.password).sort()
+      };
+      // A journal already saved with the text form can load just the new choices.
+      const oldMenuKey = await digest(['matching', ...physical.map(row => row.tag), JSON.stringify(matches)].join('/'));
+      await writePacket(oldMenuKey, menu);
+      assembled = { ...reconstruction, menu, matches, lock: await seal(book[ch.next].chapter, phrase) };
       reward = { assembly: assembled };
     }
     const { answer, alternatives = [], ...trivia } = ch.trivia;

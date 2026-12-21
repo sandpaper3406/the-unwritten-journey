@@ -66,10 +66,12 @@ input { font: 18px/1.2 var(--sans); color: var(--ink); background: var(--field);
 .options input { accent-color: #ad894e; margin: 0 10px 0 0; }
 .paper { --surface:#ece3ce; --ink:#292e32; --gold:#71592d; --muted:#544e42; color:var(--ink); background: linear-gradient(100deg,#c9bda4 0%,#eee6d2 8%,#f4ecdc 50%,#e5dac4); }
 .instruction { max-width: 34ch; margin: 28px auto 0; padding-top: 18px; border-top: 1px solid var(--rule); }
-.pair { margin: 15px 0; border: 1px solid var(--rule); padding: 10px 14px 14px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; text-align: left; }
-.pair label,.pair legend,.credits,.archive,.gallery figcaption,figcaption { font: 13px/1.5 var(--sans); }
-.pair legend { color: var(--gold); padding: 0 6px; }
-.pair input { width: 100%; margin: 5px 0 0; padding: 9px; min-height: 42px; }
+.pair { margin: 18px 0; min-width: 0; padding: 8px 12px 14px; border: 1px solid var(--rule); text-align: left; }
+.pair .options { max-width: none; margin: 4px 0 0; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.pair label,.credits,.archive,.gallery figcaption,figcaption { font: 13px/1.5 var(--sans); }
+.pair .options label { display: flex; align-items: center; padding: 8px; }
+.pair label:has(:checked) { border-color: var(--gold); color: var(--gold); }
+.pair legend { color: var(--gold); padding: 0 6px; font-size: 18px; }
 .colophon { text-align: center; color: var(--muted); margin: 16px 0 28px; font-size: 9px; letter-spacing: .19em; }
 .colophon span { color: var(--gold); padding: 0 8px; }
 .loading { text-align: center; }
@@ -111,7 +113,7 @@ figcaption { padding-top: 8px; color: var(--muted); text-align: left; }
   .date { font-size: 9px; }
   main { width: calc(100% - 20px); margin-top: 18px; }
   .folio { padding: 8px 8px 8px 13px; } .inner { padding-inline: 12px; }
-  .letters { column-gap: 9px; } .pair { grid-template-columns: 1fr; }
+  .letters { column-gap: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; scroll-behavior:auto !important; } }
 @media print { .mast,.colophon,.archive,.ribbon { display:none; } main { width:100%; margin:0; } .folio { box-shadow:none; } }

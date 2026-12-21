@@ -18,7 +18,7 @@ export const chapters = [
     clue: 'Built within chambers of six equal sides,\nA golden treasure patiently resides.\nOne is enough to sweeten your day,\nYet two may have something more to say.',
     next: 'vellum'
   }, {
-    id: 'vellum', title: 'The Melody', object: 'One of the two honey jars', tag: '93d5328e585043a0afd3b27c8660cc3f',
+    id: 'vellum', title: 'The Melody', object: 'One of the two honey jars', matchLabel: 'Two jars of honey', tag: '93d5328e585043a0afd3b27c8660cc3f',
     aliases: ['Honey', 'Honey jars', 'Two jars of honey', 'Honey Honey', 'Honey jar', 'Jar of honey', 'Two honey jars', 'Jars of honey'],
     riddle: 'I wear no crown, yet I reign.\nMy kingdom has a dance floor.\nMy subjects move to music,\nAnd forever I am seventeen.',
     password: 'DANCING QUEEN',
@@ -41,7 +41,7 @@ export const chapters = [
 ];
 export const reconstruction = {
   title: 'Every Piece Has a Place',
-  paragraphs: ['You have followed the clues and uncovered four secrets.', 'Each object carried a meaning. Each password revealed another piece of the story.', 'Reconstruct your journey in the order you experienced it. Pair each object with the secret it unlocked.', 'Only when every piece finds its place will the whole story be revealed.'],
+  paragraphs: ['Think back to each gift you opened. Which password did it unlock? Tap a password for each gift to bring your story together.'],
   button: 'Bring the Pieces Together',
   wrong: 'Every piece belongs somewhere. Look back at the journey you have taken.',
   success: 'All the pieces are in place. But what story do they tell?'

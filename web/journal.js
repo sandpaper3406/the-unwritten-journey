@@ -153,29 +153,46 @@ function clue() {
   box.append(ornament(), el('p', 'verse', current().reward.clue), el('p', 'instruction', 'Find the object and scan its hidden tag to turn the page.'));
 }
 function assembly() {
-  const config = current().reward.assembly;
+  const record = current();
+  const config = record.reward.assembly;
   const box = frame('From your journal', config.title);
+  if (!config.menu) {
+    // Recover the new interface for a fourth chapter saved before the update.
+    const parts = ['matching', ...state.history.map(entry => entry.tag), JSON.stringify(config.matches)];
+    digest(parts.join('/')).then(packet).then(menu => {
+      if (current() !== record || state.page !== 'assembly') return;
+      config.menu = menu; save(); assembly();
+    }).catch(retry);
+    return;
+  }
   if (notice) { box.append(el('p', 'success', notice)); notice = ''; }
-  config.paragraphs.forEach(p => box.append(el('p', 'copy', p)));
-  const rows = [];
+  const { instructions, gifts, passwords } = config.menu;
+  box.append(el('p', 'copy', instructions));
+  const picks = record.picks ||= {};
   const { form, submit, feedback } = formWith(config.button, async message => {
-    const keys = [];
-    for (const [i, fields] of rows.entries()) {
-      const object = config.matches[i][await digest(normalize(fields[0].value))];
-      keys.push((object || '') + '/' + normalize(fields[1].value));
-    }
-    const chapter = await unseal(config.lock, keys.join('|'));
+    const phrase = gifts.map(gift => gift.id + '/' + normalize(picks[gift.id] || '')).join('|');
+    const chapter = await unseal(config.lock, phrase);
     if (!chapter) { message.textContent = config.wrong; return; }
     state.history.push({ chapter, tag: null }); state.page = 'puzzle';
     notice = config.success; save(); redraw();
   });
-  config.matches.forEach((_, i) => {
-    const row = el('fieldset', 'pair'); row.append(el('legend', '', 'Entry ' + (i + 1)));
-    const fields = ['Physical object', 'Password discovered'].map(text => {
-      const label = el('label', '', text); const input = el('input');
-      input.autocomplete = 'off'; input.spellcheck = false; label.append(input); row.append(label); return input;
-    });
-    rows.push(fields); form.append(row);
+  gifts.forEach((gift, i) => {
+    const row = el('fieldset', 'pair');
+    row.append(el('legend', '', (i + 1) + '. ' + gift.label));
+    const choices = el('div', 'options');
+    for (const password of passwords) {
+      const label = el('label');
+      const radio = el('input');
+      radio.type = 'radio'; radio.name = gift.id; radio.value = password; radio.required = true;
+      radio.checked = picks[gift.id] === password;
+      radio.addEventListener('change', () => {
+        picks[gift.id] = password;
+        feedback.textContent = '';
+        save();
+      });
+      label.append(radio, document.createTextNode(password)); choices.append(label);
+    }
+    row.append(choices); form.append(row);
   });
   form.append(submit, feedback); box.append(form);
 }
