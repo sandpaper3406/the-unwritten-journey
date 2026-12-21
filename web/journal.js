@@ -225,8 +225,25 @@ function reveal() {
     box.append(list);
   }
   if (screen.kind === 'place') {
-    box.append(photograph(screen.photos[0]), el('p', 'intro', screen.intro), el('h2', '', 'What we’re planning'));
-    const list = el('ul', 'plans'); screen.plans.forEach(plan => list.append(el('li', '', plan))); box.append(list);
+    const intro = el('p', 'intro', screen.intro);
+    const list = el('ul', 'plans');
+    const showPlans = plans => list.replaceChildren(...plans.map(plan => el('li', '', plan)));
+    showPlans(screen.plans);
+    box.append(photograph(screen.photos[0]), intro, el('h2', '', 'What we’re planning'), list);
+    // Saved journals retain the text from their first visit. Revalidate this
+    // already-unlocked page while keeping its saved copy available offline.
+    const source = state.reveals[state.position - 1]?.next;
+    if (source) {
+      packet(source, { cache: 'no-cache' }).then(latest => {
+        if (!intro.isConnected) return;
+        if (latest.intro === screen.intro && JSON.stringify(latest.plans) === JSON.stringify(screen.plans)) return;
+        screen.intro = latest.intro;
+        screen.plans = latest.plans;
+        intro.textContent = screen.intro;
+        showPlans(screen.plans);
+        save();
+      }).catch(() => { /* Continue using the saved travel plans. */ });
+    }
     const gallery = el('div', 'gallery'); screen.photos.slice(1).forEach(photo => gallery.append(photograph(photo)));
     box.append(gallery, photoCredits(screen.photos));
   }
@@ -257,8 +274,8 @@ function reveal() {
     state.complete = !next.next; save(); redraw();
   }));
 }
-async function packet(name) {
-  const response = await fetch('./leaves/' + name + '.json');
+async function packet(name, options) {
+  const response = await fetch('./leaves/' + name + '.json', options);
   if (!response.ok) { const error = new Error('Page unavailable'); error.status = response.status; throw error; }
   return response.json();
 }
