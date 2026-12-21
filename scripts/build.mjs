@@ -33,20 +33,21 @@ export async function build({ rehearsal = false } = {}) {
   await mkdir(join(directory, 'leaves'));
   const credits = JSON.parse(await readFile(join(root, 'host/photos.json')));
   const finished = [];
+  // Preserve the audio URL used by previously published announcements.
+  const letterIndex = screens.findIndex(screen => screen.kind === 'letter');
+  const audioName = await stamp('screen/' + letterIndex) + '.mp3';
+  await cp(join(root, 'host/announcement.mp3'), join(directory, 'leaves', audioName));
   for (const [index, screen] of screens.entries()) {
-    // The final page's existing opaque address also works for journals saved
-    // before the soundtrack was added.
-    if (screen.kind === 'letter') {
-      const filename = await stamp('screen/' + index) + '.mp3';
-      await cp(join(root, 'host/announcement.mp3'), join(directory, 'leaves', filename));
-    }
     const photos = [];
     for (const name of screen.photos || []) {
       const filename = (await stamp('photo/' + name)).slice(0, 32) + '.webp';
       await cp(join(root, 'host/photos', name + '.webp'), join(directory, 'leaves', filename));
       photos.push({ ...credits[name], src: './leaves/' + filename });
     }
-    finished.push({ ...screen, photos, nextIsLetter: screens[index + 1]?.kind === 'letter', next: index + 1 < screens.length ? await stamp('screen/' + (index + 1)) : null });
+    finished.push({ ...screen, photos,
+      soundtrack: screen.startsMusic ? './leaves/' + audioName : undefined,
+      nextStartsMusic: Boolean(screens[index + 1]?.startsMusic),
+      next: index + 1 < screens.length ? await stamp('screen/' + (index + 1)) : null });
   }
   for (let i = 1; i < finished.length; i++) await writePacket(await stamp('screen/' + i), finished[i]);
   const snapshots = {};

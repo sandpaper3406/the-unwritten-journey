@@ -6,6 +6,7 @@ const main = document.getElementById('journal');
 const read = () => JSON.parse(localStorage.getItem(storageKey) || 'null') || fresh();
 let state;
 let notice = '';
+let remixPlayer;
 const current = () => state.history.at(-1);
 function save() { localStorage.setItem(storageKey, JSON.stringify(state)); }
 function el(tag, className, text) {
@@ -88,14 +89,14 @@ document.addEventListener('click', resumeOnInteraction);
 document.addEventListener('keydown', resumeOnInteraction);
 function silencePage() {
   stopSound();
-  main.querySelector('audio')?.pause();
+  remixPlayer?.pause();
   if (!soundPanel.hidden) updateSoundPanel(true);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) silencePage(); });
 
 function frame(kicker, title, style = '', game = false) {
   updateSoundPanel(game);
-  main.querySelector('audio')?.pause();
+  if (state?.page !== 'reveal' || !style.startsWith('unfold')) remixPlayer?.pause();
   main.replaceChildren();
   const card = el('article', 'folio ' + style);
   const ribbon = el('span', 'ribbon'); ribbon.ariaHidden = 'true';
@@ -274,7 +275,7 @@ function photoCredits(photos) {
   });
   credits.append(el('p', '', 'Photographs resized and converted to WebP.')); return credits;
 }
-function addAnnouncementMusic(box, source, startMusic) {
+function createRemixPlayer(source) {
   const player = el('div', 'announcement-music');
   const audio = el('audio');
   audio.preload = 'none';
@@ -301,9 +302,43 @@ function addAnnouncementMusic(box, source, startMusic) {
     toggle.textContent = 'Play music';
     feedback.textContent = 'The music couldn’t play. Tap Play music to try again.';
   });
-  player.append(toggle, audio, feedback);
-  box.append(player);
-  if (startMusic) void play();
+  // Keep the media element mounted as the reveal cards are replaced.
+  audio.hidden = true;
+  document.body.append(audio);
+  player.append(toggle, feedback);
+  return { controls: player, play, pause: () => audio.pause() };
+}
+function showRemix(box, startMusic) {
+  // Older saved title cards predate the explicit soundtrack cue.
+  const cueIndex = state.reveals.findIndex(s => s.startsMusic || (s.kind === 'interlude' && s.subtitle));
+  if (cueIndex < 0 || state.position < cueIndex) { remixPlayer?.pause(); return; }
+  const cue = state.reveals[cueIndex];
+  function mount(source) {
+    if (!box.isConnected) return;
+    remixPlayer ||= createRemixPlayer(source);
+    box.append(remixPlayer.controls);
+    if (startMusic) void remixPlayer.play();
+  }
+  if (cue.soundtrack) { mount(cue.soundtrack); return; }
+  const letterIndex = state.reveals.findIndex(s => s.kind === 'letter');
+  if (letterIndex > 0) {
+    mount('./leaves/' + state.reveals[letterIndex - 1].next + '.mp3');
+    return;
+  }
+  const key = state.reveals[cueIndex - 1].next;
+  async function loadSavedCue() {
+    try {
+      const latest = await packet(key, { cache: 'no-cache' });
+      if (!box.isConnected) return;
+      if (!latest.soundtrack) throw new Error('Soundtrack unavailable');
+      cue.soundtrack = latest.soundtrack;
+      save(); mount(cue.soundtrack);
+    } catch {
+      if (box.isConnected) box.append(retryButton);
+    }
+  }
+  const retryButton = button('Load music', async () => { retryButton.remove(); await loadSavedCue(); }, 'secondary');
+  void loadSavedCue();
 }
 function reveal(startMusic = false) {
   const screen = state.reveals[state.position];
@@ -311,6 +346,7 @@ function reveal(startMusic = false) {
   const box = frame(screen.kind === 'letter' ? screen.period : screen.kind === 'place' ? 'Our summer together' : 'The connection', screen.title, 'unfold ' + screen.kind);
   if (notice) { box.prepend(el('p', 'success', notice)); notice = ''; }
   if (screen.subtitle) box.append(el('p', 'subtitle', screen.subtitle));
+  showRemix(box, startMusic);
   if (screen.kind === 'pairs') {
     const list = el('dl', 'meanings');
     screen.pairs.forEach(([term, meaning]) => list.append(el('dt', '', term), el('dd', '', meaning)));
@@ -340,8 +376,6 @@ function reveal(startMusic = false) {
     box.append(gallery, photoCredits(screen.photos));
   }
   if (screen.kind === 'letter') {
-    const pageKey = state.reveals[state.position - 1]?.next;
-    if (pageKey) addAnnouncementMusic(box, './leaves/' + pageKey + '.mp3', startMusic);
     // Keep the dedication and trip details together in a portrait keepsake.
     const postcard = el('section', 'postcard');
     const view = screen.photos?.[0] || state.reveals.findLast(s => s.kind === 'place')?.photos?.[0];
@@ -367,19 +401,28 @@ function reveal(startMusic = false) {
     function advance(next) {
       state.reveals.push(next); state.position++;
       state.complete = !next.next;
-      save(); redraw(true, next.kind === 'letter');
+      save(); redraw(true, next.startsMusic === true);
     }
-    // iPhone playback needs to begin synchronously inside the final tap.
-    // Prepare the next page's JSON, keeping the audio unloaded until then.
-    const prepare = screen.nextIsLetter ?? (screen.kind === 'place');
-    let ready;
-    const nextButton = button('Continue', () => ready ? advance(ready) : packet(screen.next).then(advance));
-    box.append(nextButton);
-    if (prepare) {
+    // Prepare the title card before the Continue tap. Safari can then start
+    // playback in that gesture even on a slow connection.
+    if (screen.nextStartsMusic ?? (screen.kind === 'pairs')) {
+      let ready;
+      const prepare = async () => {
+        try {
+          ready = await packet(screen.next, { cache: 'no-cache' });
+          nextButton.textContent = 'Continue';
+        } catch {
+          nextButton.textContent = 'Retry loading the next page';
+        } finally {
+          nextButton.disabled = false;
+        }
+      };
+      const nextButton = button('Continue', () => ready ? advance(ready) : prepare());
       nextButton.disabled = true;
-      packet(screen.next).then(next => { ready = next; }).catch(() => {
-        // A tap can retry the page request if the prefetch failed.
-      }).finally(() => { nextButton.disabled = false; });
+      box.append(nextButton);
+      void prepare();
+    } else {
+      box.append(button('Continue', async () => advance(await packet(screen.next))));
     }
   }
 }

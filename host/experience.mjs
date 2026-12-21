@@ -57,7 +57,7 @@ export const screens = [
     ['AIRPLANE', 'Our method of travel.'], ['WEST END', 'Our theatrical destination.'],
     ['DANCING QUEEN', 'A familiar ABBA melody.'], ['ISLAND', 'Where our summer adventure awaits.']
   ] },
-  { kind: 'interlude', title: 'Mamma Mia!', subtitle: 'Here We Go Again!' },
+  { kind: 'interlude', startsMusic: true, title: 'Mamma Mia!', subtitle: 'Here We Go Again!' },
   { kind: 'place', short: 'London', title: 'Our journey begins in London.', intro: 'We are heading to England to experience Mamma Mia! live on London’s West End.',
     plans: ['Mamma Mia! at the Novello Theatre.', 'Mamma Mia! The Party at The O2, an immersive Greek dining and theatrical experience.', 'Exploring London together as a family.'], photos: ['thames', 'theatre', 'dining'] },
   { kind: 'interlude', title: 'But our adventure doesn’t end in London.' },
