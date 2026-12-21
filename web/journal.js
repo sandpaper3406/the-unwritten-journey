@@ -32,12 +32,13 @@ function retry(error) {
   const box = frame('The journal', 'A folded page');
   box.append(el('p', 'intro', text), button('Try again', () => location.reload()));
 }
-function redraw(focus = true) {
+function redraw(focus = true, startMusic = false) {
   const pages = { cover, puzzle, clue, assembly, reveal };
-  pages[state.page]();
+  pages[state.page](startMusic);
   if (focus) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
 }
 function frame(kicker, title, style = '') {
+  main.querySelector('audio')?.pause();
   main.replaceChildren();
   const card = el('article', 'folio ' + style);
   const ribbon = el('span', 'ribbon'); ribbon.ariaHidden = 'true';
@@ -213,7 +214,38 @@ function photoCredits(photos) {
   });
   credits.append(el('p', '', 'Photographs resized and converted to WebP.')); return credits;
 }
-function reveal() {
+function addAnnouncementMusic(box, source, startMusic) {
+  const player = el('div', 'announcement-music');
+  const audio = el('audio');
+  audio.preload = 'none';
+  const feedback = el('p', 'feedback');
+  feedback.setAttribute('role', 'status');
+  async function play() {
+    feedback.textContent = '';
+    try {
+      if (!audio.hasAttribute('src') || audio.error) audio.src = source;
+      await audio.play();
+    } catch {
+      if (player.isConnected) feedback.textContent = 'Tap Play music to start the soundtrack.';
+    }
+  }
+  const toggle = button('Play music', () => {
+    if (!audio.paused) audio.pause();
+    else return play();
+  });
+  const updateLabel = () => { toggle.textContent = audio.paused || audio.ended ? 'Play music' : 'Pause music'; };
+  audio.addEventListener('playing', updateLabel);
+  audio.addEventListener('pause', updateLabel);
+  audio.addEventListener('ended', updateLabel);
+  audio.addEventListener('error', () => {
+    toggle.textContent = 'Play music';
+    feedback.textContent = 'The music couldn’t play. Tap Play music to try again.';
+  });
+  player.append(toggle, audio, feedback);
+  box.append(player);
+  if (startMusic) void play();
+}
+function reveal(startMusic = false) {
   const screen = state.reveals[state.position];
   document.body.dataset.theme = state.complete || state.position > 1 ? 'coast' : state.position === 1 ? 'morning' : 'dawn';
   const box = frame(screen.kind === 'letter' ? screen.period : screen.kind === 'place' ? 'Our summer together' : 'The connection', screen.title, 'unfold ' + screen.kind);
@@ -248,6 +280,8 @@ function reveal() {
     box.append(gallery, photoCredits(screen.photos));
   }
   if (screen.kind === 'letter') {
+    const pageKey = state.reveals[state.position - 1]?.next;
+    if (pageKey) addAnnouncementMusic(box, './leaves/' + pageKey + '.mp3', startMusic);
     // Keep the dedication and trip details together in a portrait keepsake.
     const postcard = el('section', 'postcard');
     const view = screen.photos?.[0] || state.reveals.findLast(s => s.kind === 'place')?.photos?.[0];
@@ -269,10 +303,25 @@ function reveal() {
       }, 'secondary'));
     });
     box.append(nav);
-  } else if (screen.next) box.append(button('Continue', async () => {
-    const next = await packet(screen.next); state.reveals.push(next); state.position++;
-    state.complete = !next.next; save(); redraw();
-  }));
+  } else if (screen.next) {
+    function advance(next) {
+      state.reveals.push(next); state.position++;
+      state.complete = !next.next;
+      save(); redraw(true, next.kind === 'letter');
+    }
+    // iPhone playback needs to begin synchronously inside the final tap.
+    // Prepare the next page's JSON, keeping the audio unloaded until then.
+    const prepare = screen.nextIsLetter ?? (screen.kind === 'place');
+    let ready;
+    const nextButton = button('Continue', () => ready ? advance(ready) : packet(screen.next).then(advance));
+    box.append(nextButton);
+    if (prepare) {
+      nextButton.disabled = true;
+      packet(screen.next).then(next => { ready = next; }).catch(() => {
+        // A tap can retry the page request if the prefetch failed.
+      }).finally(() => { nextButton.disabled = false; });
+    }
+  }
 }
 async function packet(name, options) {
   const response = await fetch('./leaves/' + name + '.json', options);
@@ -298,6 +347,7 @@ async function openTag() {
 }
 function start() { openTag().catch(retry); }
 window.addEventListener('hashchange', start);
+window.addEventListener('pagehide', () => main.querySelector('audio')?.pause());
 window.addEventListener('pageshow', e => { if (e.persisted) start(); });
 window.addEventListener('storage', e => { if (e.key === storageKey || e.key === null) start(); });
 start();

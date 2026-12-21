@@ -34,13 +34,19 @@ export async function build({ rehearsal = false } = {}) {
   const credits = JSON.parse(await readFile(join(root, 'host/photos.json')));
   const finished = [];
   for (const [index, screen] of screens.entries()) {
+    // The final page's existing opaque address also works for journals saved
+    // before the soundtrack was added.
+    if (screen.kind === 'letter') {
+      const filename = await stamp('screen/' + index) + '.mp3';
+      await cp(join(root, 'host/announcement.mp3'), join(directory, 'leaves', filename));
+    }
     const photos = [];
     for (const name of screen.photos || []) {
       const filename = (await stamp('photo/' + name)).slice(0, 32) + '.webp';
       await cp(join(root, 'host/photos', name + '.webp'), join(directory, 'leaves', filename));
       photos.push({ ...credits[name], src: './leaves/' + filename });
     }
-    finished.push({ ...screen, photos, next: index + 1 < screens.length ? await stamp('screen/' + (index + 1)) : null });
+    finished.push({ ...screen, photos, nextIsLetter: screens[index + 1]?.kind === 'letter', next: index + 1 < screens.length ? await stamp('screen/' + (index + 1)) : null });
   }
   for (let i = 1; i < finished.length; i++) await writePacket(await stamp('screen/' + i), finished[i]);
   const snapshots = {};

@@ -11,7 +11,7 @@ const states = await build({ rehearsal: true });
 const ticket = randomBytes(24).toString('hex');
 const portal = '/host/' + ticket;
 const dist = resolve(root, 'dist');
-const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.jpg':'image/jpeg', '.webp':'image/webp', '.svg':'image/svg+xml', '.txt':'text/plain' };
+const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.jpg':'image/jpeg', '.webp':'image/webp', '.mp3':'audio/mpeg', '.svg':'image/svg+xml', '.txt':'text/plain' };
 const server = http.createServer(async (req, res) => {
   try {
     if (req.headers.host !== '127.0.0.1:' + server.address().port || req.method !== 'GET') {
@@ -30,8 +30,9 @@ reset.onclick = () => { localStorage.removeItem(key); document.querySelector('#s
     }
     const file = resolve(dist, '.' + (path === '/' ? '/index.html' : decodeURIComponent(path)));
     if (!file.startsWith(dist + sep) || !(await stat(file)).isFile()) throw new Error();
-    res.writeHead(200, { 'Content-Type': (types[extname(file)] || 'application/octet-stream'), 'Cache-Control':'no-store' });
-    res.end(await readFile(file));
+    const content = await readFile(file);
+    res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Content-Length': content.length, 'Cache-Control':'no-store' });
+    res.end(content);
   } catch { res.writeHead(404).end(); }
 });
 server.listen(Number(process.env.PORT || 4177), '127.0.0.1', () => {

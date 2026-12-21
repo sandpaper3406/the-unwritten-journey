@@ -120,6 +120,8 @@ figcaption { padding-top: 8px; color: var(--muted); text-align: left; }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; scroll-behavior:auto !important; } }
 @media print { .mast,.colophon,.archive,.ribbon { display:none; } main { width:100%; margin:0; } .folio { box-shadow:none; } }
 
+.announcement-music { margin-top: 18px; }
+@media print { .announcement-music { display: none; } }
 .postcard { margin-top: 22px; padding-bottom: 18px; border: 1px solid #bcc5bc; background: #fffdf6; }
 .postcard-view { width: 100%; aspect-ratio: 2.6; object-fit: cover; display: block; margin-bottom: 17px; }
 .postcard .dedication { font-size: 19px; color: var(--gold); }
