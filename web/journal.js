@@ -81,6 +81,9 @@ function puzzle() {
   const record = current();
   const ch = record.chapter;
   const box = frame('Password riddle', ch.title);
+  if (state.history.length === 1) {
+    box.append(el('p', 'intro', 'Solve each riddle on this phone. When a clue leads you to a new gift, hold the phone near that gift to turn the page.'));
+  }
   if (notice) { box.append(el('p', 'success', notice)); notice = ''; }
   box.append(ornament(), el('p', 'verse', ch.riddle));
   const entry = letterEntry(ch.layout, { label: 'Password', vowels: record.vowels });
