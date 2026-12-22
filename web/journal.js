@@ -27,17 +27,55 @@ async function perform(control, action) {
   catch (error) { retry(error); }
   finally { control.disabled = false; }
 }
-function retry(error) {
-  const text = error?.name === 'QuotaExceededError' || error?.name === 'SecurityError'
+function retry(error, originalError) {
+  const storageError = error?.name === 'QuotaExceededError' || error?.name === 'SecurityError';
+  const text = storageError
     ? 'This journal needs browser storage to save your place. Allow website data, then reopen this page.'
-    : 'This page could not be opened. Check your connection and try again.';
+    : 'The journal couldn’t open this page. Try again to return to your saved place.';
   const box = frame('The journal', 'A folded page');
   box.append(el('p', 'intro', text), button('Try again', () => location.reload()));
+  // Keep diagnostic information on this device, available if the family asks for help.
+  const details = el('details', 'credits');
+  details.append(el('summary', '', 'Error details'));
+  const pageLabel = state?.page === 'reveal' ? 'Reveal ' + (state.position + 1) : state?.page || 'Opening journal';
+  details.append(el('p', '', pageLabel + ' · ' + (error?.name || 'Error') + ' · ' + (error?.message || 'Unknown error')));
+  if (originalError && originalError.message !== error?.message) {
+    details.append(el('p', '', 'While opening the page: ' + originalError.message));
+  }
+  const source = (originalError || error)?.stack?.split('\n').find(line => line.includes('journal.js'));
+  if (source) details.append(el('p', '', source.slice(0, 220)));
+  box.append(details);
+}
+async function recoverReveal(renderError) {
+  const journal = state;
+  const position = journal.position;
+  const key = journal.reveals?.[position - 1]?.next;
+  if (!key) { retry(renderError); return; }
+  const loading = el('p', 'loading', 'Reopening this page…');
+  main.replaceChildren(loading);
+  try {
+    const restored = await packet(key, { cache: 'reload' });
+    if (state !== journal || !loading.isConnected) return;
+    journal.reveals[position] = restored;
+    if (journal.reveals[position - 1].nextPage) journal.reveals[position - 1].nextPage = restored;
+    reveal();
+    save();
+    main.focus({ preventScroll: true });
+  } catch (error) {
+    if (state === journal && journal.position === position) retry(error, renderError);
+  }
 }
 function redraw(focus = true, startMusic = false) {
   const pages = { cover, puzzle, clue, assembly, reveal };
-  pages[state.page](startMusic);
+  try {
+    pages[state.page](startMusic);
+  } catch (error) {
+    if (state.page !== 'reveal') throw error;
+    void recoverReveal(error);
+    return false;
+  }
   if (focus) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+  return true;
 }
 const soundPanel = el('aside', 'sound-panel');
 soundPanel.hidden = true;
@@ -403,7 +441,8 @@ function reveal(startMusic = false) {
       if (!box.isConnected || state.reveals[state.position] !== screen) return;
       state.reveals.push(next); state.position++;
       state.complete = !next.next;
-      save(); redraw(true, next.startsMusic === true);
+      // Persist the next card only after it renders, or after recovery succeeds.
+      if (redraw(true, next.startsMusic === true)) save();
     }
     // Prepare the title card before the Continue tap. Safari can then start
     // playback in that gesture even on a slow connection.
