@@ -49,6 +49,11 @@ export async function build({ rehearsal = false } = {}) {
       nextStartsMusic: Boolean(screens[index + 1]?.startsMusic),
       next: index + 1 < screens.length ? await stamp('screen/' + (index + 1)) : null });
   }
+  // The title card is fetched before the music starts. Carry the following
+  // destination's text and photo references with it so Continue works offline.
+  for (const [index, screen] of finished.entries()) {
+    if (screen.startsMusic) screen.nextPage = finished[index + 1];
+  }
   for (let i = 1; i < finished.length; i++) await writePacket(await stamp('screen/' + i), finished[i]);
   const snapshots = {};
   const state = fresh();

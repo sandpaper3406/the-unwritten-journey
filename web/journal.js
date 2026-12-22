@@ -332,6 +332,7 @@ function showRemix(box, startMusic) {
       if (!box.isConnected) return;
       if (!latest.soundtrack) throw new Error('Soundtrack unavailable');
       cue.soundtrack = latest.soundtrack;
+      if (latest.nextPage) cue.nextPage = latest.nextPage;
       save(); mount(cue.soundtrack);
     } catch {
       if (box.isConnected) box.append(retryButton);
@@ -399,6 +400,7 @@ function reveal(startMusic = false) {
     box.append(nav);
   } else if (screen.next) {
     function advance(next) {
+      if (!box.isConnected || state.reveals[state.position] !== screen) return;
       state.reveals.push(next); state.position++;
       state.complete = !next.next;
       save(); redraw(true, next.startsMusic === true);
@@ -422,7 +424,30 @@ function reveal(startMusic = false) {
       box.append(nextButton);
       void prepare();
     } else {
-      box.append(button('Continue', async () => advance(await packet(screen.next))));
+      const feedback = el('p', 'feedback');
+      feedback.setAttribute('role', 'status');
+      const nextButton = button('Continue', async () => {
+        feedback.textContent = '';
+        let next = screen.nextPage;
+        if (!next) {
+          try {
+            next = await packet(screen.next, { cache: 'no-cache' });
+          } catch {
+            // Previously saved title cards lack the bundled destination. Its
+            // updated title packet provides a second route to the same page.
+            if (screen.startsMusic || (screen.kind === 'interlude' && screen.subtitle)) {
+              const titleKey = state.reveals[state.position - 1]?.next;
+              if (titleKey) {
+                try { next = (await packet(titleKey, { cache: 'reload' })).nextPage; }
+                catch { /* Keep the current card available for a retry. */ }
+              }
+            }
+          }
+        }
+        if (next) advance(next);
+        else feedback.textContent = 'The next page couldn’t load. Check your connection and tap Continue again.';
+      });
+      box.append(nextButton, feedback);
     }
   }
 }
