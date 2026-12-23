@@ -7,10 +7,10 @@ export const chapters = [
     riddle: 'I have wings that never beat,\nA tail that never wags,\nAnd a belly filled with strangers.\nI cross the world without leaving a road behind.',
     password: 'AIRPLANE',
     trivia: { question: 'How would someone describe your dog in three letters?', layout: '___', answer: 'FAT' },
-    clue: 'I bear the name of a land far from my roots.\nI accompany the first meal of the day.\nMy leaves shall never grow again,\nYet warmth brings them back to life.',
+    clue: 'I bear a noble title, though I wear no crown.\nA hint of citrus rises from my cup.\nMy leaves shall never grow again,\nYet warmth brings them back to life.',
     next: 'ink'
   }, {
-    id: 'ink', title: 'The Performance', object: 'English breakfast tea', tag: '940b8a36c5f04fd995a740596f0af28e',
+    id: 'ink', title: 'The Performance', object: 'Earl Grey tea', tag: '940b8a36c5f04fd995a740596f0af28e',
     aliases: ['Tea', 'Tea tin', 'English breakfast tea', 'Breakfast tea', 'Tin of tea', 'English tea', 'Tea leaves'],
     riddle: 'My first is where the sun finds rest.\nMy second is where all stories conclude.\nTogether, they name a place\nWhere stories begin anew each evening.',
     password: 'WEST END',
@@ -49,7 +49,7 @@ export const reconstruction = {
 export const screens = [
   { kind: 'pairs', title: 'The gifts', pairs: [
     ['The Journal', 'Donna’s diary and the secrets of a summer long ago.'],
-    ['English Breakfast Tea', 'A morning tradition from England.'],
+    ['Earl Grey tea', 'A nod to English teatime.'],
     ['Two Jars of Honey', 'Honey, Honey.'],
     ['Greek Olive Oil Hand Lotion', 'A little piece of Greece.']
   ] },

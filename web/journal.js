@@ -247,9 +247,19 @@ function trivia(record, passwordEntry) {
   }
   form.append(submit, feedback); panel.append(form); return panel;
 }
+// Some unlocked clues and gift labels were saved with an earlier edition.
+function printedLine(tag, style, text, prefix = '') {
+  const node = el(tag, style, prefix + text);
+  if (/^(I bear the name of a land|English breakfast tea$|A morning tradition from England\.$)/i.test(text)) {
+    digest('correction/' + text).then(packet).then(updated => {
+      node.textContent = prefix + updated;
+    }).catch(() => { /* The saved line remains readable offline. */ });
+  }
+  return node;
+}
 function clue() {
   const box = frame('A new clue has been unlocked.', 'A clue to carry', 'paper', true);
-  box.append(ornament(), el('p', 'verse', current().reward.clue), el('p', 'instruction', 'Find the object and scan its hidden tag to turn the page.'));
+  box.append(ornament(), printedLine('p', 'verse', current().reward.clue), el('p', 'instruction', 'Find the object and scan its hidden tag to turn the page.'));
 }
 function assembly() {
   const record = current();
@@ -278,7 +288,7 @@ function assembly() {
   });
   gifts.forEach((gift, i) => {
     const row = el('fieldset', 'pair');
-    row.append(el('legend', '', (i + 1) + '. ' + gift.label));
+    row.append(printedLine('legend', '', gift.label, (i + 1) + '. '));
     const choices = el('div', 'options');
     for (const password of passwords) {
       const label = el('label');
@@ -388,7 +398,7 @@ function reveal(startMusic = false) {
   showRemix(box, startMusic);
   if (screen.kind === 'pairs') {
     const list = el('dl', 'meanings');
-    screen.pairs.forEach(([term, meaning]) => list.append(el('dt', '', term), el('dd', '', meaning)));
+    screen.pairs.forEach(([term, meaning]) => list.append(printedLine('dt', '', term), printedLine('dd', '', meaning)));
     box.append(list);
   }
   if (screen.kind === 'place') {

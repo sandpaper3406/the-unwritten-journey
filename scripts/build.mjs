@@ -31,6 +31,19 @@ export async function build({ rehearsal = false } = {}) {
   await cp(join(root, 'web'), directory, { recursive: true });
   await versionClientAssets();
   await mkdir(join(directory, 'leaves'));
+  // Previously earned pages keep their original text in browser storage.
+  // Address each correction by the full line the player has already unlocked.
+  const tea = chapters.find(ch => ch.id === 'ink');
+  const teaPair = screens[0].pairs.find(([gift]) => gift === tea.object);
+  const corrections = [
+    ['I bear the name of a land far from my roots.\nI accompany the first meal of the day.\nMy leaves shall never grow again,\nYet warmth brings them back to life.', chapters[0].clue],
+    ['English breakfast tea', tea.object],
+    ['English Breakfast Tea', teaPair[0]],
+    ['A morning tradition from England.', teaPair[1]]
+  ];
+  for (const [oldText, newText] of corrections) {
+    await writePacket(await digest('correction/' + oldText), newText);
+  }
   const credits = JSON.parse(await readFile(join(root, 'host/photos.json')));
   const finished = [];
   // Preserve the audio URL used by previously published announcements.
