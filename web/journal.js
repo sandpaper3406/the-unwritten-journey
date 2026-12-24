@@ -1,5 +1,5 @@
 import { normalize, digest, unseal, scanKey, storageKey, fresh } from './locks.js';
-import { startSound, stopSound, soundRunning, chime } from './game-sound.js';
+import { startSound, stopSound, soundRunning, observeGameSound, chime } from './game-sound.js';
 import { letterEntry } from './letters.js';
 
 const main = document.getElementById('journal');
@@ -14,9 +14,9 @@ function usePlaybackSession() {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
   } catch { /* Browsers without a writable session use their normal audio route. */ }
 }
-function startGameAudio() {
+function startGameAudio(check = false) {
   usePlaybackSession();
-  return startSound();
+  return startSound(check);
 }
 function save() { localStorage.setItem(storageKey, JSON.stringify(state)); }
 function el(tag, className, text) {
@@ -100,11 +100,10 @@ const soundToggle = button('Turn on game sound', async () => {
     save();
   } else {
     try {
-      await startGameAudio();
+      await startGameAudio(true);
       if (soundPanel.hidden || document.hidden) { stopSound(); return; }
       state.gameSound = true;
       save();
-      chime('check');
     } catch {
       stopSound();
       soundStatus.textContent = 'Sound is unavailable. You can keep playing or try again.';
@@ -122,16 +121,22 @@ function updateSoundPanel(visible) {
   const first = state.page === 'puzzle' && state.history.length === 1;
   soundHelp.textContent = first ? 'Tap Turn on game sound, then use your phone’s volume buttons while the music plays.' : '';
   soundHelp.hidden = !first;
-  soundToggle.textContent = soundRunning() ? 'Mute game sound' : state.gameSound ? 'Resume game sound' : 'Turn on game sound';
-  if (soundRunning()) soundStatus.textContent = '';
+  updateSoundLabel();
 }
+
+function updateSoundLabel(message) {
+  soundToggle.textContent = soundRunning() ? 'Mute game sound' : state.gameSound ? 'Resume game sound' : 'Turn on game sound';
+  if (message) soundStatus.textContent = message;
+  else if (soundRunning()) soundStatus.textContent = '';
+}
+observeGameSound(updateSoundLabel);
 
 // A fresh NFC tab may need another gesture. Honor the saved preference on the
 // first interaction with the puzzle while keeping the explicit toggle available.
 function resumeOnInteraction(event) {
   if (!event.isTrusted || soundPanel.hidden || document.hidden || !state?.gameSound ||
       soundRunning() || soundPanel.contains(event.target)) return;
-  startGameAudio().then(() => updateSoundPanel(!soundPanel.hidden)).catch(stopSound);
+  startGameAudio().then(() => updateSoundPanel(!soundPanel.hidden)).catch(() => {});
 }
 document.addEventListener('click', resumeOnInteraction);
 document.addEventListener('keydown', resumeOnInteraction);

@@ -11,7 +11,7 @@ const states = await build({ rehearsal: true });
 const ticket = randomBytes(24).toString('hex');
 const portal = '/host/' + ticket;
 const dist = resolve(root, 'dist');
-const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.jpg':'image/jpeg', '.webp':'image/webp', '.mp3':'audio/mpeg', '.svg':'image/svg+xml', '.txt':'text/plain' };
+const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.jpg':'image/jpeg', '.webp':'image/webp', '.mp3':'audio/mpeg', '.m4a':'audio/mp4', '.svg':'image/svg+xml', '.txt':'text/plain' };
 const server = http.createServer(async (req, res) => {
   try {
     if (req.headers.host !== '127.0.0.1:' + server.address().port || req.method !== 'GET') {
