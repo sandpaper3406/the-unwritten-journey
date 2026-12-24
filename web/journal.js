@@ -8,6 +8,16 @@ let state;
 let notice = '';
 let remixPlayer;
 const current = () => state.history.at(-1);
+// Request media playback inside the tap, before starting either audio engine.
+function usePlaybackSession() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch { /* Browsers without a writable session use their normal audio route. */ }
+}
+function startGameAudio() {
+  usePlaybackSession();
+  return startSound();
+}
 function save() { localStorage.setItem(storageKey, JSON.stringify(state)); }
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -90,7 +100,7 @@ const soundToggle = button('Turn on game sound', async () => {
     save();
   } else {
     try {
-      await startSound();
+      await startGameAudio();
       if (soundPanel.hidden || document.hidden) { stopSound(); return; }
       state.gameSound = true;
       save();
@@ -110,7 +120,7 @@ function updateSoundPanel(visible) {
   if (!visible || !state?.gameSound) stopSound();
   if (!visible) return;
   const first = state.page === 'puzzle' && state.history.length === 1;
-  soundHelp.textContent = first ? 'Turn on game sound and use your phone’s volume buttons to set a comfortable level.' : '';
+  soundHelp.textContent = first ? 'Tap Turn on game sound, then use your phone’s volume buttons while the music plays.' : '';
   soundHelp.hidden = !first;
   soundToggle.textContent = soundRunning() ? 'Mute game sound' : state.gameSound ? 'Resume game sound' : 'Turn on game sound';
   if (soundRunning()) soundStatus.textContent = '';
@@ -121,7 +131,7 @@ function updateSoundPanel(visible) {
 function resumeOnInteraction(event) {
   if (!event.isTrusted || soundPanel.hidden || document.hidden || !state?.gameSound ||
       soundRunning() || soundPanel.contains(event.target)) return;
-  startSound().then(() => updateSoundPanel(!soundPanel.hidden)).catch(stopSound);
+  startGameAudio().then(() => updateSoundPanel(!soundPanel.hidden)).catch(stopSound);
 }
 document.addEventListener('click', resumeOnInteraction);
 document.addEventListener('keydown', resumeOnInteraction);
@@ -151,7 +161,8 @@ function ornament() {
 function cover() {
   const box = frame('A Christmas mystery', '', 'cover');
   const heading = box.querySelector('h1');
-  heading.append('The Unwritten', el('em', '', 'Journey'));
+  heading.textContent = 'The Unwritten';
+  heading.append(el('em', '', 'Journey'));
   const art = el('img', 'frontispiece'); art.src = './frontispiece.jpg'; art.alt = '';
   box.append(art, el('p', 'dedication', 'For Rachel & Anna'), ornament(), button('Begin the mystery', startingPage));
 }
@@ -316,9 +327,9 @@ function photoCredits(photos) {
   photos.forEach(photo => {
     const p = el('p');
     const source = el('a', '', photo.caption); source.href = photo.source;
-    p.append(source, ' · ' + photo.author + ' · ');
+    p.append(source, document.createTextNode(' · ' + photo.author + ' · '));
     if (photo.licenseURL) { const license = el('a', '', photo.license); license.href = photo.licenseURL; p.append(license); }
-    else p.append(photo.license);
+    else p.appendChild(document.createTextNode(photo.license));
     credits.append(p);
   });
   credits.append(el('p', '', 'Photographs resized and converted to WebP.')); return credits;
@@ -329,13 +340,21 @@ function createRemixPlayer(source) {
   audio.preload = 'none';
   const feedback = el('p', 'feedback');
   feedback.setAttribute('role', 'status');
+  const openAudio = el('a', '', 'Open soundtrack in Safari');
+  openAudio.href = source;
+  openAudio.target = '_blank';
+  openAudio.rel = 'noopener';
+  function playbackHelp(message) {
+    feedback.replaceChildren(document.createTextNode(message + ' '), openAudio);
+  }
   async function play() {
+    usePlaybackSession();
     feedback.textContent = '';
     try {
       if (!audio.hasAttribute('src') || audio.error) audio.src = source;
       await audio.play();
     } catch {
-      if (player.isConnected) feedback.textContent = 'Tap Play music to start the soundtrack.';
+      if (player.isConnected) playbackHelp('Tap Play music to try again.');
     }
   }
   const toggle = button('Play music', () => {
@@ -343,12 +362,12 @@ function createRemixPlayer(source) {
     else return play();
   });
   const updateLabel = () => { toggle.textContent = audio.paused || audio.ended ? 'Play music' : 'Pause music'; };
-  audio.addEventListener('playing', updateLabel);
+  audio.addEventListener('playing', () => { feedback.textContent = ''; updateLabel(); });
   audio.addEventListener('pause', updateLabel);
   audio.addEventListener('ended', updateLabel);
   audio.addEventListener('error', () => {
     toggle.textContent = 'Play music';
-    feedback.textContent = 'The music couldn’t play. Tap Play music to try again.';
+    playbackHelp('The music couldn’t play. Tap Play music to try again.');
   });
   // Keep the media element mounted as the reveal cards are replaced.
   audio.hidden = true;
